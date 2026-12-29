@@ -1,0 +1,1 @@
+Ini bukan file gambar. Gunakan file ini untuk menguji validasi tipe upload.
