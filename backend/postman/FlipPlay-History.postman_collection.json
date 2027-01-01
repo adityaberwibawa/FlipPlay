@@ -1,0 +1,912 @@
+{
+  "info": {
+    "name": "FlipPlay - Riwayat Kunjungan (Sederhana)",
+    "description": "Pengujian fitur riwayat kunjungan media: catat kunjungan (upsert, satu entri per media, urutan terbaru), lihat riwayat, hapus satu/semua, serta keamanan 401/403/422. Jalankan berurutan memakai Collection Runner. Prasyarat: backend aktif, database sudah dimigrasi + di-seed (akun adit@flipmail.id dan bowo@flipmail.id, password: password).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "01 - Persiapan",
+      "item": [
+        {
+          "name": "Info API",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Nama API FlipPlay\", () => pm.expect(pm.response.json().name).to.eql(\"FlipPlay\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}"
+          }
+        },
+        {
+          "name": "Login Pengguna (Adit)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Token diterima\", () => pm.expect(body.access_token).to.be.a(\"string\"));",
+                  "pm.collectionVariables.set(\"histUserToken\", body.access_token);",
+                  "pm.collectionVariables.set(\"histUserId\", body.user.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"email\": \"{{histEmail}}\",\n    \"password\": \"{{histPassword}}\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "Login Pengguna Lain (Bowo)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Role creator\", () => pm.expect(body.user.role).to.eql(\"creator\"));",
+                  "pm.collectionVariables.set(\"histOtherToken\", body.access_token);",
+                  "pm.collectionVariables.set(\"histOtherUserId\", body.user.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"email\": \"{{histOtherEmail}}\",\n    \"password\": \"{{histPassword}}\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "Ambil Katalog Media",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Minimal 2 media\", () => pm.expect(body.data.length).to.be.at.least(2));",
+                  "pm.collectionVariables.set(\"histMediaId1\", body.data[0].id);",
+                  "pm.collectionVariables.set(\"histMediaId2\", body.data[1].id);",
+                  "pm.collectionVariables.set(\"histMediaTitle1\", body.data[0].title);",
+                  "pm.collectionVariables.set(\"histMediaTitle2\", body.data[1].title);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/media?per_page=3"
+          }
+        },
+        {
+          "name": "Bersihkan Riwayat Pengguna",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/users/{{histUserId}}/history",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{histUserToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 - Mencatat Kunjungan",
+      "item": [
+        {
+          "name": "Catat Kunjungan Media 1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Media yang dicatat sesuai\", () => pm.expect(body.data.id).to.eql(Number(pm.collectionVariables.get(\"histMediaId1\"))));",
+                  "pm.test(\"Timestamp kunjungan diisi server\", () => pm.expect(body.data.visited_at).to.be.a(\"string\"));",
+                  "pm.collectionVariables.set(\"histVisitTime1\", body.data.visited_at);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"media_id\": {{histMediaId1}}\n}"
+            },
+            "url": "{{baseUrl}}/users/{{histUserId}}/history",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{histUserToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Catat Kunjungan Media 2",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Jeda 1,1 detik agar timestamp kunjungan berbeda (kolom timestamp beresolusi detik).",
+                  "const until = Date.now() + 1100;",
+                  "while (Date.now() < until) {}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Media yang dicatat sesuai\", () => pm.expect(body.data.id).to.eql(Number(pm.collectionVariables.get(\"histMediaId2\"))));",
+                  "pm.test(\"Waktu kunjungan lebih baru\", () => pm.expect(Date.parse(body.data.visited_at)).to.be.above(Date.parse(pm.collectionVariables.get(\"histVisitTime1\"))));",
+                  "pm.collectionVariables.set(\"histVisitTime2\", body.data.visited_at);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"media_id\": {{histMediaId2}}\n}"
+            },
+            "url": "{{baseUrl}}/users/{{histUserId}}/history",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{histUserToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Catat Ulang Media 1 (Naik ke Atas)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Jeda 1,1 detik agar timestamp kunjungan ulang lebih baru dari Media 2.",
+                  "const until = Date.now() + 1100;",
+                  "while (Date.now() < until) {}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Media yang dikunjungi ulang sesuai\", () => pm.expect(body.data.id).to.eql(Number(pm.collectionVariables.get(\"histMediaId1\"))));",
+                  "pm.test(\"Waktu kunjungan diperbarui\", () => pm.expect(Date.parse(body.data.visited_at)).to.be.above(Date.parse(pm.collectionVariables.get(\"histVisitTime2\"))));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"media_id\": {{histMediaId1}}\n}"
+            },
+            "url": "{{baseUrl}}/users/{{histUserId}}/history",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{histUserToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Catat Kunjungan Tanpa Token (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"media_id\": {{histMediaId1}}\n}"
+            },
+            "url": "{{baseUrl}}/users/{{histUserId}}/history"
+          }
+        },
+        {
+          "name": "Catat Kunjungan untuk Pengguna Lain (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"Pesan kepemilikan\", () => pm.expect(pm.response.json().message).to.eql(\"Anda hanya dapat melihat atau menghapus riwayat kunjungan milik sendiri.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"media_id\": {{histMediaId1}}\n}"
+            },
+            "url": "{{baseUrl}}/users/{{histUserId}}/history",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{histOtherToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Catat Media Tidak Ada (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 422\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"Error validasi media_id\", () => pm.expect(pm.response.json().errors.media_id).to.be.an(\"array\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"media_id\": 999999\n}"
+            },
+            "url": "{{baseUrl}}/users/{{histUserId}}/history",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{histUserToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 - Melihat Riwayat",
+      "item": [
+        {
+          "name": "Lihat Riwayat Kunjungan",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "const histMediaId1 = Number(pm.collectionVariables.get(\"histMediaId1\"));",
+                  "const histMediaId2 = Number(pm.collectionVariables.get(\"histMediaId2\"));",
+                  "pm.test(\"Setiap media hanya muncul sekali\", () => {",
+                  "    pm.expect(body.data).to.have.lengthOf(2);",
+                  "    pm.expect(new Set(body.data.map((item) => item.id)).size).to.eql(2);",
+                  "});",
+                  "pm.test(\"Media yang dikunjungi ulang ada di urutan teratas\", () => {",
+                  "    pm.expect(body.data[0].id).to.eql(histMediaId1);",
+                  "    pm.expect(body.data[1].id).to.eql(histMediaId2);",
+                  "});",
+                  "pm.test(\"Urut dari kunjungan terbaru ke terlama\", () => {",
+                  "    const times = body.data.map((item) => Date.parse(item.visited_at));",
+                  "    pm.expect(times).to.eql([...times].sort((a, b) => b - a));",
+                  "});",
+                  "pm.test(\"Setiap item memuat visited_at\", () => {",
+                  "    body.data.forEach((item) => pm.expect(item.visited_at).to.be.a(\"string\"));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/users/{{histUserId}}/history",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{histUserToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Lihat Riwayat dengan Paginasi",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Per halaman 1 item\", () => pm.expect(body.data).to.have.lengthOf(1));",
+                  "pm.test(\"Total 2 media\", () => pm.expect(body.meta.total).to.eql(2));",
+                  "pm.test(\"Halaman pertama berisi media terakhir dikunjungi\", () => pm.expect(body.data[0].id).to.eql(Number(pm.collectionVariables.get(\"histMediaId1\"))));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/users/{{histUserId}}/history?per_page=1&page=1",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{histUserToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Lihat Riwayat Pengguna Lain (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"Pesan kepemilikan\", () => pm.expect(pm.response.json().message).to.eql(\"Anda hanya dapat melihat atau menghapus riwayat kunjungan milik sendiri.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/users/{{histUserId}}/history",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{histOtherToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Lihat Riwayat Tanpa Token (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/users/{{histUserId}}/history"
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 - Menghapus Riwayat",
+      "item": [
+        {
+          "name": "Hapus Media 1 dari Riwayat",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Pesan memuat judul media\", () => pm.expect(pm.response.json().message).to.include(pm.collectionVariables.get(\"histMediaTitle1\")));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/users/{{histUserId}}/history/{{histMediaId1}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{histUserToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Verifikasi Sisa Riwayat",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Tersisa 1 media\", () => pm.expect(body.data).to.have.lengthOf(1));",
+                  "pm.test(\"Media yang tersisa sesuai\", () => pm.expect(body.data[0].id).to.eql(Number(pm.collectionVariables.get(\"histMediaId2\"))));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/users/{{histUserId}}/history",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{histUserToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Hapus Media yang Tidak Ada di Riwayat (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Pesan memuat judul media\", () => pm.expect(pm.response.json().message).to.include(pm.collectionVariables.get(\"histMediaTitle1\")));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/users/{{histUserId}}/history/{{histMediaId1}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{histUserToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Hapus Riwayat Pengguna Lain (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"Pesan kepemilikan\", () => pm.expect(pm.response.json().message).to.eql(\"Anda hanya dapat melihat atau menghapus riwayat kunjungan milik sendiri.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/users/{{histUserId}}/history/{{histMediaId2}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{histOtherToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Hapus Semua Riwayat",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Pesan penghapusan riwayat\", () => pm.expect(pm.response.json().message).to.include(\"berhasil dihapus\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/users/{{histUserId}}/history",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{histUserToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Lihat Riwayat Kosong",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Riwayat kosong\", () => pm.expect(body.data).to.have.lengthOf(0));",
+                  "pm.test(\"Total 0\", () => pm.expect(body.meta.total).to.eql(0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/users/{{histUserId}}/history",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{histUserToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Hapus Semua Riwayat Tanpa Token (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/users/{{histUserId}}/history"
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8000/api"
+    },
+    {
+      "key": "histEmail",
+      "value": "adit@flipmail.id"
+    },
+    {
+      "key": "histOtherEmail",
+      "value": "bowo@flipmail.id"
+    },
+    {
+      "key": "histPassword",
+      "value": "password"
+    },
+    {
+      "key": "histUserToken",
+      "value": ""
+    },
+    {
+      "key": "histUserId",
+      "value": ""
+    },
+    {
+      "key": "histOtherToken",
+      "value": ""
+    },
+    {
+      "key": "histOtherUserId",
+      "value": ""
+    },
+    {
+      "key": "histMediaId1",
+      "value": ""
+    },
+    {
+      "key": "histMediaId2",
+      "value": ""
+    },
+    {
+      "key": "histMediaTitle1",
+      "value": ""
+    },
+    {
+      "key": "histMediaTitle2",
+      "value": ""
+    },
+    {
+      "key": "histVisitTime1",
+      "value": ""
+    },
+    {
+      "key": "histVisitTime2",
+      "value": ""
+    }
+  ]
+}
