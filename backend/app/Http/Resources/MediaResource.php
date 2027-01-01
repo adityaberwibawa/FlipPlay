@@ -5,6 +5,7 @@ namespace App\Http\Resources;
 use App\Models\Media;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Carbon;
 
 /**
  * @mixin Media
@@ -42,6 +43,11 @@ class MediaResource extends JsonResource
             'users' => UserResource::collection($this->whenLoaded('users')),
             'added_at' => $this->whenPivotLoaded('media_user', function () {
                 return $this->pivot->created_at?->toIso8601String();
+            }),
+            'visited_at' => $this->whenPivotLoaded('media_visits', function () {
+                return $this->pivot->last_visited_at === null
+                    ? null
+                    : Carbon::parse($this->pivot->last_visited_at)->toIso8601String();
             }),
 
             'created_at' => $this->created_at?->toIso8601String(),
