@@ -14,6 +14,7 @@
 	const reasonMessages: Record<string, string> = {
 		login_required: 'Silakan login terlebih dahulu untuk mengakses Creator Studio.',
 		creator_only: 'Creator Studio hanya dapat diakses oleh pengguna dengan role creator.',
+		history_required: 'Silakan login terlebih dahulu untuk melihat riwayat kunjungan.',
 		session_expired: 'Sesi Anda telah berakhir. Silakan login kembali.'
 	};
 
