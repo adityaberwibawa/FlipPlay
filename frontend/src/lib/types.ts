@@ -53,6 +53,7 @@ export interface Media {
 	creator?: MediaCreator | null;
 	users_count?: number;
 	added_at?: string;
+	visited_at?: string;
 	created_at: string;
 	updated_at: string;
 }
