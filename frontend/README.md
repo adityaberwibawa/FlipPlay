@@ -41,6 +41,8 @@ Env publik didefinisikan di `src/env.ts` memakai `defineEnvVars` dari SvelteKit 
 | `/studio` | Role `creator` | Daftar media milik creator + aksi ubah/hapus |
 | `/studio/new` | Role `creator` | Form tambah media + upload cover (FormData) |
 | `/studio/[id]/edit` | Role `creator` (pemilik media) | Form ubah media + ganti/hapus cover |
+| `/media/[id]` | Publik | Detail media; mencatat kunjungan otomatis saat pengguna login |
+| `/history` | Login (semua role) | Riwayat kunjungan + hapus per media atau hapus semua |
 
 ## Struktur Penting
 

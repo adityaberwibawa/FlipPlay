@@ -23,6 +23,8 @@ Struktur folder:
 - Creator Studio: daftar media milik creator, tambah konten (metadata dinamis sesuai tipe), ubah konten, hapus konten dengan konfirmasi, serta unggah/ganti/hapus cover memakai `FormData` (field `cover`).
 - Error validasi 422 ditampilkan per field (termasuk `metadata.*` dan `cover`); semua aksi async menampilkan loading dan menonaktifkan tombol submit.
 - Cover yang berhasil diunggah ditampilkan melalui URL `cover_url` dari API.
+- Kartu katalog membuka halaman detail media (`/media/[id]`); saat pengguna login, membuka halaman detail otomatis mencatat kunjungan ke riwayat.
+- Halaman `/history` menampilkan riwayat kunjungan (satu entri per media, urut kunjungan terbaru) beserta waktu kunjungan terakhir, dengan aksi hapus per media dan hapus semua riwayat.
 
 ## Prasyarat
 
@@ -173,6 +175,10 @@ Base URL: `http://127.0.0.1:8000`. Semua endpoint di bawah prefix `/api`.
 | GET | `/api/users/{user}/collection` | Tidak | Semua | Koleksi media milik pengguna |
 | POST | `/api/users/{user}/collection` | Bearer JWT | `user`, `creator` (pemilik `{user}`) | Menambah media ke koleksi sendiri |
 | DELETE | `/api/users/{user}/collection/{media}` | Bearer JWT | `user`, `creator` (pemilik `{user}`) | Menghapus media dari koleksi sendiri |
+| GET | `/api/users/{user}/history` | Bearer JWT | Pemilik `{user}` | Riwayat kunjungan media pengguna (terbaru ke lama, menyertakan `visited_at`) |
+| POST | `/api/users/{user}/history` | Bearer JWT | Pemilik `{user}` | Mencatat kunjungan media (`media_id`); kunjungan ulang memperbarui waktu |
+| DELETE | `/api/users/{user}/history/{media}` | Bearer JWT | Pemilik `{user}` | Menghapus satu media dari riwayat kunjungan |
+| DELETE | `/api/users/{user}/history` | Bearer JWT | Pemilik `{user}` | Menghapus seluruh riwayat kunjungan |
 
 Bentuk error konsisten berupa JSON `{"message": "..."}`; error validasi 422 menyertakan `errors` per field. Dokumentasi lebih rinci (contoh request/response, aturan validasi, CORS, JWT) ada di `backend/README.md` dan `backend/docs/`.
 
@@ -180,6 +186,7 @@ Bentuk error konsisten berupa JSON `{"message": "..."}`; error validasi 422 meny
 
 - **OpenAPI / Swagger-style UI (Scramble)**: `http://127.0.0.1:8000/docs/api` (spec JSON: `/docs/api.json`).
 - **Postman Collection**: `backend/postman/FlipPlay.postman_collection.json` (79 request) + environment `backend/postman/FlipPlay.local.postman_environment.json` (`baseUrl = http://127.0.0.1:8000/api`). Import keduanya, pilih environment **FlipPlay - Local**.
+- **Postman Riwayat Kunjungan**: `backend/postman/FlipPlay-History.postman_collection.json` (22 request) untuk menguji fitur riwayat kunjungan end-to-end; jalankan berurutan via Collection Runner (variabel token dan ID media terisi otomatis).
 - **Fixture upload**: `backend/postman/fixtures/` (`cover.png`, `oversized.png`, `not-an-image.txt`).
 - **`.env.example`**: `backend/.env.example` dan `frontend/.env.example`.
 - **Dokumen backend**: `backend/README.md`, `backend/docs/IMPLEMENTASI_CRUD_API.md`, `backend/docs/IMPLEMENTASI_JWT_ROLE_UPLOAD.md`.
