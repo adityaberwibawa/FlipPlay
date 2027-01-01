@@ -163,6 +163,41 @@ export const api = {
 		});
 	},
 
+	async recordVisit(userId: number | string, mediaId: number): Promise<void> {
+		await request<{ message: string }>(`/users/${userId}/history`, {
+			method: 'POST',
+			body: { media_id: mediaId },
+			auth: true
+		});
+	},
+
+	async listHistory(
+		userId: number | string,
+		params: { per_page?: number; page?: number } = {}
+	): Promise<Paginated<Media>> {
+		const query = new URLSearchParams();
+		if (params.per_page !== undefined) query.set('per_page', String(params.per_page));
+		if (params.page !== undefined) query.set('page', String(params.page));
+		const qs = query.toString();
+		return request<Paginated<Media>>(`/users/${userId}/history${qs ? `?${qs}` : ''}`, {
+			auth: true
+		});
+	},
+
+	async deleteHistoryEntry(userId: number | string, mediaId: number | string): Promise<void> {
+		await request<{ message: string }>(`/users/${userId}/history/${mediaId}`, {
+			method: 'DELETE',
+			auth: true
+		});
+	},
+
+	async clearHistory(userId: number | string): Promise<void> {
+		await request<{ message: string }>(`/users/${userId}/history`, {
+			method: 'DELETE',
+			auth: true
+		});
+	},
+
 	async me(): Promise<User> {
 		const response = await request<{ data: User }>('/auth/me', { auth: true });
 		return response.data;

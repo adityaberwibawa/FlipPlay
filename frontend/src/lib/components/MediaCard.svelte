@@ -4,7 +4,7 @@
 	let { media }: { media: Media } = $props();
 </script>
 
-<article class="media-card">
+<a class="media-card" href={`/media/${media.id}`}>
 	<div class="media-cover">
 		{#if media.cover_url}
 			<img
@@ -36,4 +36,4 @@
 			</p>
 		{/if}
 	</div>
-</article>
+</a>

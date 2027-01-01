@@ -46,6 +46,15 @@
 
 		<nav class="hidden items-center gap-1 md:flex" aria-label="Navigasi utama">
 			<a href="/" class={linkClass('/')} aria-current={isActive('/') ? 'page' : undefined}>Beranda</a>
+			{#if auth.token}
+				<a
+					href="/history"
+					class={linkClass('/history')}
+					aria-current={isActive('/history') ? 'page' : undefined}
+				>
+					Riwayat
+				</a>
+			{/if}
 			{#if auth.token && auth.role === 'creator'}
 				<a
 					href="/studio"
@@ -122,6 +131,16 @@
 				>
 					Beranda
 				</a>
+				{#if auth.token}
+					<a
+						href="/history"
+						class="{linkClass('/history')} w-full"
+						aria-current={isActive('/history') ? 'page' : undefined}
+						onclick={() => (mobileOpen = false)}
+					>
+						Riwayat
+					</a>
+				{/if}
 				{#if auth.token && auth.role === 'creator'}
 					<a
 						href="/studio"
