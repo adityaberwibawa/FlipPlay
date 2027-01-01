@@ -35,3 +35,7 @@ _Avoid_: Admin, author, pembuat konten
 **Paket**:
 Status langganan seorang **Pengguna**: Gratis atau Plus, terpisah dari peran.
 _Avoid_: Tier, subscription, role
+
+**Riwayat Kunjungan**:
+Daftar **Media** yang pernah dibuka oleh seorang **Pengguna** beserta waktu kunjungan terakhir; satu **Media** hanya muncul sekali dan urut dari kunjungan terbaru.
+_Avoid_: History, log, recent

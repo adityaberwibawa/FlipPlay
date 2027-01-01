@@ -9,7 +9,7 @@ origin.
 - **Framework:** Laravel 12.76 (PHP 8.3)
 - **Database:** MySQL 8 (default `flipplay`); pengujian memakai SQLite in-memory
 - **Autentikasi:** `firebase/php-jwt` 7.2 (HS256, custom guard `jwt`)
-- **Pengujian:** 70 feature test (PHPUnit) + 79 request Postman
+- **Pengujian:** 81 test (PHPUnit) + 79 request Postman
 - **Base URL lokal:** `http://127.0.0.1:8000/api`
 
 > Ringkasan implementasi CRUD: [`docs/IMPLEMENTASI_CRUD_API.md`](docs/IMPLEMENTASI_CRUD_API.md).
@@ -90,6 +90,9 @@ erDiagram
 - `metadata` bertipe JSON menyimpan atribut khusus per jenis media.
 - `jwt_revocations` menyimpan `jti` token yang di-logout sampai token kedaluwarsa. Jadwal harian
   di `routes/console.php` membersihkan baris yang sudah lewat `expires_at`.
+- `media_visits` menyimpan riwayat kunjungan per pengguna dengan unique index `(user_id, media_id)`
+  dan kolom `last_visited_at` yang di-upsert setiap kunjungan; foreign key `cascadeOnDelete()`
+  membersihkan riwayat saat media/pengguna dihapus.
 - `cover_path` menyimpan path relatif di disk `public`; URL publik dibentuk oleh accessor
   `Media::getCoverUrlAttribute()`.
 
@@ -188,6 +191,10 @@ kepemilikan konten).
 | 15 | GET | `/api/users/{user}/collection` | Publik | Koleksi media pengguna | 200 |
 | 16 | POST | `/api/users/{user}/collection` | Bearer (self) | Tambah media ke koleksi sendiri | 201 |
 | 17 | DELETE | `/api/users/{user}/collection/{media}` | Bearer (self) | Hapus media dari koleksi sendiri | 200 |
+| 18 | GET | `/api/users/{user}/history` | Bearer (self) | Riwayat kunjungan media pengguna (terbaru ke lama) | 200 |
+| 19 | POST | `/api/users/{user}/history` | Bearer (self) | Catat/refresh kunjungan media (`media_id`) | 201 |
+| 20 | DELETE | `/api/users/{user}/history/{media}` | Bearer (self) | Hapus satu media dari riwayat kunjungan | 200 |
+| 21 | DELETE | `/api/users/{user}/history` | Bearer (self) | Hapus seluruh riwayat kunjungan | 200 |
 
 Verifikasi registrasi route:
 
@@ -498,6 +505,35 @@ Content-Type: application/json
 - Mengubah koleksi pengguna lain → **403** `"Anda hanya dapat mengubah koleksi milik sendiri."`.
 - `DELETE /api/users/{user}/collection/{media}` untuk media yang tidak ada → **404**.
 
+### 8.1 Riwayat Kunjungan Media
+
+Riwayat kunjungan bersifat pribadi: seluruh endpoint membutuhkan Bearer token dan hanya boleh
+diakses pemilik `{user}` (pengguna lain → **403**). Setiap media hanya muncul sekali per
+pengguna; kunjungan ulang memperbarui `last_visited_at` (diisi otomatis oleh server) sehingga
+media tersebut naik ke urutan teratas.
+
+```http
+POST /api/users/1/history
+Authorization: Bearer <token_user_1>
+Content-Type: application/json
+
+{ "media_id": 3 }
+```
+
+**201 Created**
+
+```json
+{
+  "data": { "id": 3, "title": "Panel Terakhir", "visited_at": "2026-12-31T10:00:00+00:00" },
+  "message": "Kunjungan media \"Panel Terakhir\" berhasil dicatat di riwayat Adit."
+}
+```
+
+- `GET /api/users/{user}/history` → daftar media di riwayat, urut `last_visited_at` terbaru ke
+  terlama, berpaginasi (`per_page`, `page`), tiap item memuat `visited_at`.
+- `DELETE /api/users/{user}/history/{media}` → hapus satu media dari riwayat (**404** bila tidak ada).
+- `DELETE /api/users/{user}/history` → hapus seluruh riwayat pengguna.
+
 ---
 
 ## 9. CORS
@@ -555,8 +591,8 @@ php artisan test
 ```
 
 ```text
-  Tests:    70 passed (264 assertions)
-  Duration: 2.26s
+  Tests:    81 passed (329 assertions)
+  Duration: 7.35s
 ```
 
 | Berkas | Cakupan |
@@ -568,6 +604,7 @@ php artisan test
 | `MediaApiTest.php` | index, paginasi, search, filter, `creator_id`/`include`, show, 404 |
 | `UserApiTest.php` | daftar & detail pengguna, `media_count`, role, password tidak terekspos, info API |
 | `UserCollectionApiTest.php` | koleksi publik, auth/self-ownership, attach, duplikat, premium, detach |
+| `UserHistoryApiTest.php` | catat/refresh kunjungan, urutan terbaru, hapus satu/semua, kepemilikan 403, validasi 422 |
 
 ### 11.2 Postman
 
@@ -576,6 +613,14 @@ php artisan test
 2. Import `postman/FlipPlay.postman_collection.json`.
 3. Import `postman/FlipPlay.local.postman_environment.json` dan pilih **FlipPlay - Local**.
 4. Jalankan **Collection Runner** berurutan dari folder `00 - Info` sampai `07 - CORS`.
+
+Untuk pengujian khusus fitur riwayat kunjungan, tersedia collection sederhana terpisah:
+`postman/FlipPlay-History.postman_collection.json` (22 request). Import collection tersebut lalu
+jalankan berurutan lewat **Collection Runner** (folder `01 - Persiapan` sampai `04 - Menghapus
+Riwayat`); token, ID pengguna, dan ID media diisi otomatis oleh test script. Variabel collection ini memakai prefix `hist*` (`histEmail`, `histOtherEmail`, `histPassword`,
+`histUserToken`, `histUserId`, dan seterusnya) agar tidak tertimpa variabel environment lain
+seperti `userToken`/`userId` lama dari collection utama; `baseUrl` tetap bisa diatur lewat
+environment **FlipPlay - Local** atau variabel collection.
 
 Collection berisi **79 request** dengan test script otomatis:
 
