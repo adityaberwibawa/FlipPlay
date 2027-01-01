@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\MediaController;
 use App\Http\Controllers\Api\UserCollectionController;
 use App\Http\Controllers\Api\UserController;
+use App\Http\Controllers\Api\UserHistoryController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -23,6 +24,7 @@ Route::get('/', function () {
                 'me' => url('/api/auth/me'),
             ],
             'collection' => url('/api/users/{user}/collection'),
+            'history' => url('/api/users/{user}/history'),
         ],
     ]);
 })->name('api.info');
@@ -54,6 +56,17 @@ Route::middleware('auth:api')->group(function () {
         ->name('users.collection.store');
     Route::delete('users/{user}/collection/{media}', [UserCollectionController::class, 'destroy'])
         ->name('users.collection.destroy');
+
+    // Riwayat kunjungan pribadi: hanya pemilik yang boleh melihat dan menghapus.
+    Route::get('users/{user}/history', [UserHistoryController::class, 'index'])
+        ->name('users.history.index');
+    Route::post('users/{user}/history', [UserHistoryController::class, 'store'])
+        ->middleware('throttle:60,1')
+        ->name('users.history.store');
+    Route::delete('users/{user}/history/{media}', [UserHistoryController::class, 'destroy'])
+        ->name('users.history.destroy');
+    Route::delete('users/{user}/history', [UserHistoryController::class, 'clear'])
+        ->name('users.history.clear');
 
     // Creator Studio: CRUD konten dan cover, hanya role creator.
     Route::middleware('role:creator')->group(function () {
