@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
+	import { History as HistoryIcon } from '@lucide/svelte';
 	import { api, ApiError } from '#lib/api';
 	import { auth } from '#lib/auth.svelte';
 	import { addToast } from '#lib/toast.svelte';
@@ -123,14 +124,15 @@
 </script>
 
 <svelte:head>
-	<title>Riwayat Kunjungan | FlipPlay</title>
+	<title>Riwayat Media | FlipPlay</title>
 </svelte:head>
 
 <section class="page-shell">
 	<div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
 		<div>
-			<h1 class="text-3xl font-bold text-paper">Riwayat Kunjungan</h1>
-			<p class="mt-2 max-w-2xl text-sm text-muted">
+			<p class="type-label text-primary">Aktivitas</p>
+			<h1 class="type-h1 mt-2 text-paper">Riwayat Media</h1>
+			<p class="mt-3 max-w-2xl text-sm text-muted-foreground">
 				Daftar media yang pernah Anda buka, diurutkan dari kunjungan terbaru.
 			</p>
 		</div>
@@ -147,35 +149,38 @@
 	</div>
 
 	{#if errorMessage}
-		<div class="alert alert-error mt-6 flex flex-wrap items-center justify-between gap-3" role="alert">
+		<div class="alert alert-error mt-8 flex flex-wrap items-center justify-between gap-3" role="alert">
 			<span>{errorMessage}</span>
 			<button type="button" class="btn-secondary btn-sm" onclick={retryLoad} disabled={loading}>
 				Muat ulang
 			</button>
 		</div>
 	{:else if loading}
-		<div class="flex flex-col items-center justify-center gap-3 py-20 text-muted" role="status">
+		<div class="loading-state" role="status">
 			<Spinner />
-			<p class="text-sm">Memuat riwayat kunjungan...</p>
+			<p class="type-mono">Memuat riwayat kunjungan...</p>
 		</div>
 	{:else if history.length === 0}
-		<div class="panel mt-6 flex flex-col items-center gap-3 px-6 py-16 text-center">
-			<h2 class="text-lg font-bold text-paper">Belum ada riwayat kunjungan</h2>
-			<p class="max-w-md text-sm text-muted">
+		<div class="panel empty-state mt-8">
+			<span class="icon-circle">
+				<HistoryIcon size={20} strokeWidth={2} aria-hidden="true" />
+			</span>
+			<h2 class="type-h2 text-paper">Belum ada riwayat kunjungan</h2>
+			<p class="max-w-md text-sm text-muted-foreground">
 				Buka halaman detail sebuah media dan media tersebut akan muncul di sini.
 			</p>
 			<a href="/" class="btn-primary mt-2">Jelajahi Katalog</a>
 		</div>
 	{:else}
-		<p class="mt-6 text-sm text-muted">
+		<p class="type-mono mt-8 text-muted-foreground">
 			{meta?.total ?? history.length} media dalam riwayat kunjungan Anda.
 		</p>
-		<ul class="mt-4 flex flex-col gap-3">
+		<ul class="mt-4 flex flex-col gap-4">
 			{#each history as item (item.id)}
-				<li class="panel flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between">
+				<li class="panel flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
 					<a href={`/media/${item.id}`} class="flex min-w-0 flex-1 items-center gap-4">
 						<span
-							class="block h-16 w-28 shrink-0 overflow-hidden rounded-[4px] border border-white/10 bg-[var(--surface-2)]"
+							class="block h-16 w-28 shrink-0 overflow-hidden rounded-ui-sm border-2 border-foreground bg-muted"
 						>
 							{#if item.cover_url}
 								<img
@@ -188,17 +193,19 @@
 									decoding="async"
 								/>
 							{:else}
-								<span class="flex h-full w-full items-center justify-center text-xs text-muted">
+								<span
+									class="flex h-full w-full items-center justify-center text-xs text-muted-foreground"
+								>
 									{item.type_label}
 								</span>
 							{/if}
 						</span>
 						<span class="min-w-0">
-							<span class="block truncate font-bold text-paper">{item.title}</span>
-							<span class="block text-xs text-muted">
-								{item.type_label} · {item.year} · {item.genre}
+							<span class="media-title block truncate">{item.title}</span>
+							<span class="type-mono block text-xs text-muted-foreground">
+								{item.type_label} / {item.year} / {item.genre}
 							</span>
-							<span class="block text-xs text-muted">
+							<span class="type-mono block text-xs text-muted-foreground">
 								Terakhir dikunjungi {formatVisitedAt(item.visited_at)}
 							</span>
 						</span>

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { untrack } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { api, ApiError } from '#lib/api';
 	import { MEDIA_TYPE_OPTIONS, METADATA_FIELDS } from '#lib/media';
@@ -157,6 +157,8 @@
 			if (error instanceof ApiError) {
 				if (error.status === 422) {
 					fieldErrors = error.errors ?? {};
+					await tick();
+					document.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
 					if (!error.errors || Object.keys(error.errors).length === 0) {
 						generalError = error.message;
 					}
@@ -225,9 +227,11 @@
 				placeholder="mis. Neo Ronin"
 				maxlength="255"
 				disabled={submitting}
+				aria-invalid={errorFor('title') ? 'true' : undefined}
+				aria-describedby={errorFor('title') ? 'media-title-error' : undefined}
 			/>
 			{#if errorFor('title')}
-				<p class="field-error">{errorFor('title')}</p>
+				<p id="media-title-error" class="field-error">{errorFor('title')}</p>
 			{/if}
 		</div>
 
@@ -239,13 +243,15 @@
 				value={type}
 				onchange={handleTypeChange}
 				disabled={submitting}
+				aria-invalid={errorFor('type') ? 'true' : undefined}
+				aria-describedby={errorFor('type') ? 'media-type-error' : undefined}
 			>
 				{#each MEDIA_TYPE_OPTIONS as option (option.value)}
 					<option value={option.value}>{option.label}</option>
 				{/each}
 			</select>
 			{#if errorFor('type')}
-				<p class="field-error">{errorFor('type')}</p>
+				<p id="media-type-error" class="field-error">{errorFor('type')}</p>
 			{/if}
 		</div>
 
@@ -259,9 +265,11 @@
 				placeholder="mis. Action, Sci-Fi"
 				maxlength="255"
 				disabled={submitting}
+				aria-invalid={errorFor('genre') ? 'true' : undefined}
+				aria-describedby={errorFor('genre') ? 'media-genre-error' : undefined}
 			/>
 			{#if errorFor('genre')}
-				<p class="field-error">{errorFor('genre')}</p>
+				<p id="media-genre-error" class="field-error">{errorFor('genre')}</p>
 			{/if}
 		</div>
 
@@ -275,15 +283,17 @@
 				oninput={(event) => (year = event.currentTarget.value)}
 				placeholder="mis. 2026"
 				disabled={submitting}
+				aria-invalid={errorFor('year') ? 'true' : undefined}
+				aria-describedby={errorFor('year') ? 'media-year-error' : undefined}
 			/>
 			{#if errorFor('year')}
-				<p class="field-error">{errorFor('year')}</p>
+				<p id="media-year-error" class="field-error">{errorFor('year')}</p>
 			{/if}
 		</div>
 
 		<div class="flex items-end">
 			<label
-				class="subpanel flex w-full cursor-pointer items-start gap-3 px-3.5 py-3"
+				class="subpanel flex w-full cursor-pointer items-start gap-3 p-4"
 				for="media-premium"
 			>
 				<input
@@ -295,7 +305,7 @@
 				/>
 				<span>
 					<span class="block text-sm font-medium text-paper">Media premium</span>
-					<span class="mt-0.5 block text-xs text-muted">
+					<span class="mt-0.5 block text-xs text-muted-foreground">
 						Hanya dapat masuk koleksi pengguna paket Plus.
 					</span>
 				</span>
@@ -311,17 +321,17 @@
 				rows="4"
 				placeholder="Ringkasan cerita minimal 10 karakter..."
 				disabled={submitting}
+				aria-invalid={errorFor('synopsis') ? 'true' : undefined}
+				aria-describedby={errorFor('synopsis') ? 'media-synopsis-error' : undefined}
 			></textarea>
 			{#if errorFor('synopsis')}
-				<p class="field-error">{errorFor('synopsis')}</p>
+				<p id="media-synopsis-error" class="field-error">{errorFor('synopsis')}</p>
 			{/if}
 		</div>
 	</div>
 
 	<fieldset class="subpanel p-4 sm:p-5">
-		<legend class="px-1 text-sm font-semibold text-paper">
-			Metadata {selectedTypeLabel}
-		</legend>
+		<legend class="type-label px-2 text-paper">Metadata {selectedTypeLabel}</legend>
 		<div class="mt-2 grid gap-5 sm:grid-cols-2">
 			{#each METADATA_FIELDS[type] as field (field.key)}
 				<div>
@@ -333,6 +343,10 @@
 							value={meta[field.key] ?? ''}
 							onchange={(event) => setMetaValue(field.key, event.currentTarget.value)}
 							disabled={submitting}
+							aria-invalid={errorFor(`metadata.${field.key}`) ? 'true' : undefined}
+							aria-describedby={errorFor(`metadata.${field.key}`)
+								? `meta-${field.key}-error`
+								: undefined}
 						>
 							<option value="">Pilih status</option>
 							{#each field.options ?? [] as option (option.value)}
@@ -348,10 +362,16 @@
 							placeholder={field.placeholder ?? ''}
 							oninput={(event) => setMetaValue(field.key, event.currentTarget.value)}
 							disabled={submitting}
+							aria-invalid={errorFor(`metadata.${field.key}`) ? 'true' : undefined}
+							aria-describedby={errorFor(`metadata.${field.key}`)
+								? `meta-${field.key}-error`
+								: undefined}
 						/>
 					{/if}
 					{#if errorFor(`metadata.${field.key}`)}
-						<p class="field-error">{errorFor(`metadata.${field.key}`)}</p>
+						<p id={`meta-${field.key}-error`} class="field-error">
+							{errorFor(`metadata.${field.key}`)}
+						</p>
 					{/if}
 				</div>
 			{/each}
@@ -363,10 +383,12 @@
 
 	<div class="subpanel p-4 sm:p-5">
 		<p class="text-sm font-semibold text-paper">Cover</p>
-		<p class="mt-1 text-xs text-muted">Format JPG, PNG, atau WEBP · maksimal 2 MB.</p>
+		<p class="mt-1 text-xs text-muted-foreground">Format JPG, PNG, atau WEBP · maksimal 2 MB.</p>
 
 		<div class="mt-4 flex flex-col gap-4 sm:flex-row sm:items-start">
-			<div class="media-cover w-full border border-white/10 sm:max-w-xs">
+			<div
+				class="media-cover w-full overflow-hidden rounded-ui-md border-2 border-foreground sm:max-w-xs"
+			>
 				{#if previewUrl || currentCoverUrl}
 					<img
 						src={previewUrl ?? currentCoverUrl ?? ''}
@@ -393,10 +415,10 @@
 				/>
 
 				{#if previewUrl}
-					<p class="text-xs text-muted">Pratinjau file baru (belum diunggah).</p>
+					<p class="text-xs text-muted-foreground">Pratinjau file baru (belum diunggah).</p>
 				{/if}
 				{#if currentCoverUrl}
-					<p class="break-all text-xs text-muted">
+					<p class="break-all text-xs text-muted-foreground">
 						URL cover dari API:
 						<a class="link-accent" href={currentCoverUrl} target="_blank" rel="noreferrer">
 							{currentCoverUrl}
@@ -430,7 +452,7 @@
 						{/if}
 					</div>
 				{:else}
-					<p class="text-xs text-muted">
+					<p class="text-xs text-muted-foreground">
 						Cover akan diunggah lewat FormData setelah media berhasil dibuat.
 					</p>
 				{/if}

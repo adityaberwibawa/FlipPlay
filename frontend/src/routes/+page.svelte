@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
+	import { Pause, Play, Search, SearchX } from '@lucide/svelte';
 	import { api, ApiError } from '#lib/api';
 	import { MEDIA_TYPE_OPTIONS } from '#lib/media';
 	import type { Media, PaginationMeta } from '#lib/types';
@@ -16,6 +17,11 @@
 	let search = $state('');
 	let typeFilter = $state('');
 	let activeSearch = $state('');
+	let marqueePaused = $state(false);
+	let marqueeWidth = $state(0);
+	const marqueeDuration = $derived(marqueeWidth > 0 ? marqueeWidth / 80 : 30);
+
+	const marqueeItems = ['Anime', 'Drama', 'Manga', 'Light Novel', 'FlipPlay'];
 
 	let requestSeq = 0;
 
@@ -106,38 +112,64 @@
 	<title>Beranda | FlipPlay</title>
 </svelte:head>
 
+<div class="marquee">
+	<div
+		class="marquee-track {marqueePaused ? 'paused' : ''}"
+		style="animation-duration: {marqueeDuration}s"
+		bind:clientWidth={marqueeWidth}
+		aria-hidden="true"
+	>
+		{#each [0, 1] as copy (copy)}
+			{#each marqueeItems as item, index (index)}
+				<span class="flex items-center gap-8">
+					<span>{item}</span>
+					<span class="marquee-star">✦</span>
+				</span>
+			{/each}
+		{/each}
+	</div>
+	<button
+		type="button"
+		class="marquee-toggle"
+		onclick={() => (marqueePaused = !marqueePaused)}
+		aria-pressed={marqueePaused}
+		aria-label={marqueePaused ? 'Jalankan teks berjalan' : 'Jeda teks berjalan'}
+	>
+		<span class="marquee-toggle-inner">
+			{#if marqueePaused}
+				<Play size={16} strokeWidth={2} aria-hidden="true" />
+			{:else}
+				<Pause size={16} strokeWidth={2} aria-hidden="true" />
+			{/if}
+		</span>
+	</button>
+</div>
+
 <section class="hero-band">
-	<div class="page-shell">
-		<h1 class="max-w-3xl text-3xl font-bold text-paper sm:text-5xl">
-			Temukan cerita favoritmu, dari
-			<span class="text-accent">anime hingga light novel.</span>
+	<div class="page-shell pb-14 md:pb-16">
+		<p class="type-label text-primary">Katalog media publik</p>
+		<h1 class="hero-title mt-4">
+			Cari <span class="hero-highlight">karya seru</span>
 		</h1>
-		<p class="mt-4 max-w-2xl text-sm leading-relaxed text-muted sm:text-base">
-			Jelajahi katalog publik FlipPlay. Creator mengelola konten mereka sendiri lewat Creator Studio.
+		<p class="hero-lead mt-6">
+			Jelajahi katalog publik FlipPlay, dari anime hingga light novel. Creator mengelola konten
+			mereka sendiri lewat Creator Studio.
 		</p>
 
 		<form
-			class="mt-8 grid gap-4 sm:grid-cols-[minmax(0,1fr)_11rem_auto] sm:items-end"
+			class="mt-10 grid gap-4 sm:grid-cols-[minmax(0,1fr)_11rem_auto] sm:items-end"
 			onsubmit={handleSearchSubmit}
 		>
 			<div>
 				<label class="label" for="search">Cari konten</label>
 				<div class="relative">
-					<svg
-						class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"
-						viewBox="0 0 24 24"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="2"
-						aria-hidden="true"
-					>
-						<circle cx="11" cy="11" r="7" />
-						<path d="m20 20-3.5-3.5" />
-					</svg>
+					<span class="icon-circle pointer-events-none absolute left-1.5 top-1/2 -translate-y-1/2">
+						<Search size={20} strokeWidth={2} aria-hidden="true" />
+					</span>
 					<input
 						id="search"
 						type="search"
-						class="input pl-10"
+						class="input pl-14"
 						placeholder="Cari judul anime, drama, manga, light novel..."
 						bind:value={search}
 						disabled={loading}
@@ -169,7 +201,7 @@
 	</div>
 </section>
 
-<section class="page-shell">
+<section class="page-shell pt-10 md:pt-12">
 	{#if errorMessage}
 		<div class="alert alert-error flex flex-wrap items-center justify-between gap-3" role="alert">
 			<span>{errorMessage}</span>
@@ -178,14 +210,19 @@
 			</button>
 		</div>
 	{:else if loading}
-		<div class="flex flex-col items-center justify-center gap-3 py-20 text-muted" role="status">
+		<div class="loading-state" role="status">
 			<Spinner />
-			<p class="text-sm">Memuat konten FlipPlay...</p>
+			<p class="type-mono">Memuat konten FlipPlay...</p>
 		</div>
 	{:else if media.length === 0}
-		<div class="panel flex flex-col items-center gap-3 px-6 py-16 text-center">
-			<h2 class="text-lg font-bold text-paper">Konten tidak ditemukan</h2>
-			<p class="max-w-md text-sm text-muted">Coba kata kunci lain atau ubah filter tipe.</p>
+		<div class="panel empty-state">
+			<span class="icon-circle">
+				<SearchX size={20} strokeWidth={2} aria-hidden="true" />
+			</span>
+			<h2 class="type-h2 text-paper">Konten tidak ditemukan</h2>
+			<p class="max-w-md text-sm text-muted-foreground">
+				Coba kata kunci lain atau ubah filter tipe.
+			</p>
 			{#if activeSearch || typeFilter}
 				<button type="button" class="btn-secondary mt-2" onclick={resetFilters}>
 					Reset pencarian
@@ -193,8 +230,8 @@
 			{/if}
 		</div>
 	{:else}
-		<div class="mb-5 flex flex-wrap items-center justify-between gap-2">
-			<p class="text-sm text-muted">
+		<div class="mb-6 flex flex-wrap items-center justify-between gap-2">
+			<p class="type-mono text-muted-foreground">
 				{meta?.total ?? media.length} konten ditemukan{activeSearch
 					? ` untuk "${activeSearch}"`
 					: ''}{typeFilter ? ` · tipe ${optionLabel(typeFilter)}` : ''}
