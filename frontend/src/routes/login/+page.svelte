@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
+	import { tick } from 'svelte';
 	import { api, ApiError } from '#lib/api';
 	import { setSession } from '#lib/auth.svelte';
 	import Spinner from '#lib/components/Spinner.svelte';
@@ -65,6 +66,8 @@
 			if (error instanceof ApiError) {
 				if (error.status === 422 && error.errors) {
 					fieldErrors = error.errors;
+					await tick();
+					document.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
 				} else {
 					generalError = error.message;
 				}
@@ -81,11 +84,12 @@
 	<title>Masuk | FlipPlay</title>
 </svelte:head>
 
-<section class="page-shell flex min-h-[calc(100vh-9rem)] items-center justify-center">
+<section class="page-shell flex min-h-[calc(100vh-8.5rem)] items-center justify-center py-12">
 	<div class="w-full max-w-md">
 		<div class="text-center">
-			<h1 class="text-3xl font-bold text-paper">Masuk ke FlipPlay</h1>
-			<p class="mt-2 text-sm text-muted">
+			<p class="type-label text-primary">Masuk</p>
+			<h1 class="type-h1 mt-2 text-paper">Masuk ke <span class="chrome-text">FlipPlay</span></h1>
+			<p class="mt-3 text-sm text-muted-foreground">
 				Lanjutkan menjelajah katalog atau kelola konten di Creator Studio.
 			</p>
 		</div>
@@ -115,9 +119,11 @@
 						placeholder="nama@flipmail.id"
 						bind:value={email}
 						disabled={loading}
+						aria-invalid={errorFor('email') ? 'true' : undefined}
+						aria-describedby={errorFor('email') ? 'login-email-error' : undefined}
 					/>
 					{#if errorFor('email')}
-						<p class="field-error">{errorFor('email')}</p>
+						<p id="login-email-error" class="field-error">{errorFor('email')}</p>
 					{/if}
 				</div>
 
@@ -131,9 +137,11 @@
 						placeholder="Masukkan password"
 						bind:value={password}
 						disabled={loading}
+						aria-invalid={errorFor('password') ? 'true' : undefined}
+						aria-describedby={errorFor('password') ? 'login-password-error' : undefined}
 					/>
 					{#if errorFor('password')}
-						<p class="field-error">{errorFor('password')}</p>
+						<p id="login-password-error" class="field-error">{errorFor('password')}</p>
 					{/if}
 				</div>
 
@@ -143,20 +151,19 @@
 				</button>
 			</form>
 
-			<p class="mt-6 text-center text-sm text-muted">
+			<p class="mt-6 text-center text-sm text-muted-foreground">
 				Belum punya akun?
 				<a href="/register" class="link-accent">Daftar sekarang</a>
 			</p>
 		</div>
 
-		<div class="subpanel mt-4 space-y-1 p-4 text-xs text-muted">
-			<p>
-				<span class="font-semibold text-paper">Akun demo pengguna:</span>
-				adit@flipmail.id / password
+		<div class="ticket-sheet mt-4 space-y-2 text-xs text-muted-foreground">
+			<p class="type-label text-paper">Akun demo</p>
+			<p class="type-mono">
+				Pengguna: <span class="text-paper">adit@flipmail.id / password</span>
 			</p>
-			<p>
-				<span class="font-semibold text-paper">Akun demo creator:</span>
-				bowo@flipmail.id / password
+			<p class="type-mono">
+				Creator: <span class="text-paper">bowo@flipmail.id / password</span>
 			</p>
 		</div>
 	</div>

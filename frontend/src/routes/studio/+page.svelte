@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
+	import { Clapperboard, Plus } from '@lucide/svelte';
 	import { api, ApiError } from '#lib/api';
 	import { auth } from '#lib/auth.svelte';
 	import { addToast } from '#lib/toast.svelte';
@@ -102,37 +103,44 @@
 <section class="page-shell">
 	<div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
 		<div>
-			<h1 class="text-3xl font-bold text-paper">Kelola Konten Anda</h1>
-			<p class="mt-2 max-w-2xl text-sm text-muted">
+			<p class="type-label text-primary">Creator Studio</p>
+			<h1 class="type-h1 mt-2 text-paper">Kelola Konten Anda</h1>
+			<p class="mt-3 max-w-2xl text-sm text-muted-foreground">
 				Tambah, ubah, hapus, dan unggah cover untuk media milik
-				<span class="font-medium text-paper">{auth.user?.name}</span>.
+				<span class="font-semibold text-paper">{auth.user?.name}</span>.
 			</p>
 		</div>
-		<a href="/studio/new" class="btn-primary shrink-0">+ Tambah Konten</a>
+		<a href="/studio/new" class="btn-primary shrink-0">
+			<Plus size={18} strokeWidth={2} aria-hidden="true" />
+			Tambah Konten
+		</a>
 	</div>
 
 	{#if errorMessage}
-		<div class="alert alert-error mt-6 flex flex-wrap items-center justify-between gap-3" role="alert">
+		<div class="alert alert-error mt-8 flex flex-wrap items-center justify-between gap-3" role="alert">
 			<span>{errorMessage}</span>
 			<button type="button" class="btn-secondary btn-sm" onclick={retryLoad} disabled={loading}>
 				Muat ulang
 			</button>
 		</div>
 	{:else if loading}
-		<div class="flex flex-col items-center justify-center gap-3 py-20 text-muted" role="status">
+		<div class="loading-state" role="status">
 			<Spinner />
-			<p class="text-sm">Memuat konten Creator Studio...</p>
+			<p class="type-mono">Memuat konten Creator Studio...</p>
 		</div>
 	{:else if media.length === 0}
-		<div class="panel mt-6 flex flex-col items-center gap-3 px-6 py-16 text-center">
-			<h2 class="text-lg font-bold text-paper">Belum ada konten</h2>
-			<p class="max-w-md text-sm text-muted">
+		<div class="panel empty-state mt-8">
+			<span class="icon-circle">
+				<Clapperboard size={20} strokeWidth={2} aria-hidden="true" />
+			</span>
+			<h2 class="type-h2 text-paper">Belum ada konten</h2>
+			<p class="max-w-md text-sm text-muted-foreground">
 				Mulai dengan menambahkan konten pertama Anda ke katalog FlipPlay.
 			</p>
 			<a href="/studio/new" class="btn-primary mt-2">Tambah Konten Pertama</a>
 		</div>
 	{:else}
-		<div class="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+		<div class="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
 			{#each media as item (item.id)}
 				<article class="media-card">
 					<div class="media-cover">
@@ -148,17 +156,19 @@
 						{:else}
 							<div class="media-cover-empty text-sm">Belum ada cover</div>
 						{/if}
-						<span class="tag absolute left-3 top-3">{item.type_label}</span>
-					</div>
-					<div class="flex flex-1 flex-col gap-2 p-4">
-						<div class="flex items-start justify-between gap-2">
-							<h2 class="text-lg font-bold text-paper">{item.title}</h2>
-							<span class="shrink-0 text-sm text-muted">{item.year}</span>
+						<div class="absolute left-3 top-3 flex flex-wrap gap-2">
+							<span class="tag">{item.type_label}</span>
+							<span class={item.is_premium ? 'tag tag-premium' : 'tag tag-solid'}>
+								{item.access_label}
+							</span>
 						</div>
-						<p class="text-xs text-muted">{item.genre}</p>
-						<p class="text-xs text-muted">
-							{item.access_label} · {item.cover_url ? 'Cover tersedia' : 'Belum ada cover'}
-						</p>
+					</div>
+					<div class="flex flex-1 flex-col gap-2 p-6">
+						<div class="flex items-start justify-between gap-3">
+							<h2 class="media-title">{item.title}</h2>
+							<span class="media-meta shrink-0">{item.year}</span>
+						</div>
+						<p class="type-label text-muted-foreground">{item.genre}</p>
 						<div class="mt-auto flex items-center gap-2 pt-3">
 							<a href={`/studio/${item.id}/edit`} class="btn-secondary btn-sm flex-1">Ubah</a>
 							<button

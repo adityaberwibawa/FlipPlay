@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
+	import { Menu, X } from '@lucide/svelte';
 	import { api } from '#lib/api';
 	import { auth, clearSession } from '#lib/auth.svelte';
 
@@ -41,7 +42,7 @@
 <svelte:window onkeydown={handleWindowKeydown} />
 
 <header class="site-header">
-	<div class="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+	<div class="nav-inner">
 		<a href="/" class="brand-link" onclick={() => (mobileOpen = false)}>FlipPlay</a>
 
 		<nav class="hidden items-center gap-1 md:flex" aria-label="Navigasi utama">
@@ -68,9 +69,9 @@
 
 		<div class="hidden items-center gap-3 md:flex">
 			{#if auth.token && auth.user}
-				<div class="text-right leading-tight">
-					<p class="text-sm font-medium text-paper">{auth.user.name}</p>
-					<p class="text-xs text-muted">{auth.user.role_label}</p>
+				<div class="max-w-40 text-right leading-tight">
+					<p class="truncate text-sm font-semibold text-paper">{auth.user.name}</p>
+					<p class="type-label text-muted-foreground">{auth.user.role_label}</p>
 				</div>
 				<button
 					type="button"
@@ -95,33 +96,15 @@
 			aria-expanded={mobileOpen}
 		>
 			{#if mobileOpen}
-				<svg
-					viewBox="0 0 24 24"
-					class="h-5 w-5"
-					fill="none"
-					stroke="currentColor"
-					stroke-width="2"
-					aria-hidden="true"
-				>
-					<path d="M6 6l12 12M18 6L6 18" />
-				</svg>
+				<X size={24} strokeWidth={2} aria-hidden="true" />
 			{:else}
-				<svg
-					viewBox="0 0 24 24"
-					class="h-5 w-5"
-					fill="none"
-					stroke="currentColor"
-					stroke-width="2"
-					aria-hidden="true"
-				>
-					<path d="M4 7h16M4 12h16M4 17h16" />
-				</svg>
+				<Menu size={24} strokeWidth={2} aria-hidden="true" />
 			{/if}
 		</button>
 	</div>
 
 	{#if mobileOpen}
-		<div class="border-t border-white/10 px-4 pb-4 pt-3 md:hidden">
+		<div class="border-t-2 border-border px-5 pb-5 pt-3 md:hidden">
 			<div class="flex flex-col gap-1">
 				<a
 					href="/"
@@ -152,10 +135,10 @@
 					</a>
 				{/if}
 			</div>
-			<div class="mt-3 border-t border-white/10 pt-3">
+			<div class="mt-3 border-t-2 border-border pt-3">
 				{#if auth.token && auth.user}
-					<p class="px-1 text-sm font-medium text-paper">{auth.user.name}</p>
-					<p class="px-1 text-xs text-muted">{auth.user.role_label}</p>
+					<p class="px-1 text-sm font-semibold text-paper">{auth.user.name}</p>
+					<p class="type-label px-1 text-muted-foreground">{auth.user.role_label}</p>
 					<button
 						type="button"
 						class="btn-secondary mt-3 w-full"

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
+	import { tick } from 'svelte';
 	import { api, ApiError } from '#lib/api';
 	import Spinner from '#lib/components/Spinner.svelte';
 
@@ -27,6 +28,8 @@
 			if (error instanceof ApiError) {
 				if (error.status === 422 && error.errors) {
 					fieldErrors = error.errors;
+					await tick();
+					document.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
 				} else {
 					generalError = error.message;
 				}
@@ -43,11 +46,14 @@
 	<title>Daftar | FlipPlay</title>
 </svelte:head>
 
-<section class="page-shell flex min-h-[calc(100vh-9rem)] items-center justify-center">
+<section class="page-shell flex min-h-[calc(100vh-8.5rem)] items-center justify-center py-12">
 	<div class="w-full max-w-md">
 		<div class="text-center">
-			<h1 class="text-3xl font-bold text-paper">Buat Akun Baru</h1>
-			<p class="mt-2 text-sm text-muted">Akun baru terdaftar sebagai pengguna (role user).</p>
+			<p class="type-label text-primary">Daftar</p>
+			<h1 class="type-h1 mt-2 text-paper">Buat <span class="chrome-text">Akun Baru</span></h1>
+			<p class="mt-3 text-sm text-muted-foreground">
+				Akun baru terdaftar sebagai pengguna (role user).
+			</p>
 		</div>
 
 		<div class="panel mt-6 p-6 sm:p-8">
@@ -66,9 +72,11 @@
 						placeholder="Nama lengkap"
 						bind:value={name}
 						disabled={loading}
+						aria-invalid={errorFor('name') ? 'true' : undefined}
+						aria-describedby={errorFor('name') ? 'register-name-error' : undefined}
 					/>
 					{#if errorFor('name')}
-						<p class="field-error">{errorFor('name')}</p>
+						<p id="register-name-error" class="field-error">{errorFor('name')}</p>
 					{/if}
 				</div>
 
@@ -82,9 +90,11 @@
 						placeholder="nama@flipmail.id"
 						bind:value={email}
 						disabled={loading}
+						aria-invalid={errorFor('email') ? 'true' : undefined}
+						aria-describedby={errorFor('email') ? 'register-email-error' : undefined}
 					/>
 					{#if errorFor('email')}
-						<p class="field-error">{errorFor('email')}</p>
+						<p id="register-email-error" class="field-error">{errorFor('email')}</p>
 					{/if}
 				</div>
 
@@ -98,9 +108,11 @@
 						placeholder="Minimal 8 karakter"
 						bind:value={password}
 						disabled={loading}
+						aria-invalid={errorFor('password') ? 'true' : undefined}
+						aria-describedby={errorFor('password') ? 'register-password-error' : undefined}
 					/>
 					{#if errorFor('password')}
-						<p class="field-error">{errorFor('password')}</p>
+						<p id="register-password-error" class="field-error">{errorFor('password')}</p>
 					{/if}
 				</div>
 
@@ -110,7 +122,7 @@
 				</button>
 			</form>
 
-			<p class="mt-6 text-center text-sm text-muted">
+			<p class="mt-6 text-center text-sm text-muted-foreground">
 				Sudah punya akun?
 				<a href="/login" class="link-accent">Masuk di sini</a>
 			</p>

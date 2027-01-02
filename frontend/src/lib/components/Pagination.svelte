@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ChevronLeft, ChevronRight } from '@lucide/svelte';
 	import type { PaginationMeta } from '#lib/types';
 
 	let {
@@ -21,26 +22,31 @@
 </script>
 
 {#if meta && meta.last_page > 1}
-	<nav class="mt-8 flex items-center justify-between gap-4" aria-label="Navigasi halaman">
+	<nav
+		class="mt-10 flex flex-col items-stretch gap-4 sm:flex-row sm:items-center sm:justify-between"
+		aria-label="Navigasi halaman"
+	>
 		<button
 			type="button"
-			class="btn-secondary"
+			class="btn-secondary order-2 sm:order-1"
 			disabled={loading || meta.current_page <= 1}
 			onclick={goPrev}
 		>
+			<ChevronLeft size={18} strokeWidth={2} aria-hidden="true" />
 			Sebelumnya
 		</button>
-		<p class="text-center text-sm text-muted">
-			Halaman <span class="font-semibold text-paper">{meta.current_page}</span> dari {meta.last_page}
-			· {meta.total} konten
+		<p class="type-mono order-1 text-center text-muted-foreground sm:order-2">
+			Halaman <span class="font-bold text-paper">{meta.current_page}</span> dari {meta.last_page} / {meta.total}
+			konten
 		</p>
 		<button
 			type="button"
-			class="btn-secondary"
+			class="btn-secondary order-3"
 			disabled={loading || meta.current_page >= meta.last_page}
 			onclick={goNext}
 		>
 			Berikutnya
+			<ChevronRight size={18} strokeWidth={2} aria-hidden="true" />
 		</button>
 	</nav>
 {/if}
